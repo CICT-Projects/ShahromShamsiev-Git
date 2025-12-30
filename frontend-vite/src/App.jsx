@@ -4,6 +4,7 @@ const CARS_URL = 'http://localhost:5085/api/cars'
 const ENGINE_URL = 'http://localhost:5085/api/enginedetails'
 const BODY_URL = 'http://localhost:5085/api/bodydetails'
 const DECOR_URL = 'http://localhost:5085/api/decors'
+const ELECTRICAL_URL = 'http://localhost:5085/api/electricaldetails'
 
 function App() {
   const [view, setView] = useState('cars')
@@ -28,6 +29,11 @@ function App() {
   const [editingDecorId, setEditingDecorId] = useState(null)
   const [editDecor, setEditDecor] = useState({ name: '', price: '' })
 
+  const [electricals, setElectricals] = useState([])
+  const [newElectrical, setNewElectrical] = useState({ name: '', price: '', carId: 0 })
+  const [editingElectricalId, setEditingElectricalId] = useState(null)
+  const [editElectrical, setEditElectrical] = useState({ name: '', price: '', carId: 0 })
+
   const fetchData = async (url, setter) => {
     try {
       const res = await fetch(url)
@@ -42,12 +48,14 @@ function App() {
   const loadEngines = () => fetchData(ENGINE_URL, setEngines)
   const loadBodies = () => fetchData(BODY_URL, setBodies)
   const loadDecors = () => fetchData(DECOR_URL, setDecors)
+  const loadElectricals = () => fetchData(ELECTRICAL_URL, setElectricals)
 
   useEffect(() => {
     loadCars()
     loadEngines()
     loadBodies()
     loadDecors()
+    loadElectricals()
   }, [])
 
   const getCarName = (carId) => {
@@ -173,6 +181,36 @@ function App() {
   const startEditDecor = (decor) => {
     setEditingDecorId(decor.id)
     setEditDecor({ name: decor.name, price: decor.price })
+  }
+
+  const addElectrical = async () => {
+    await fetch(ELECTRICAL_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newElectrical)
+    })
+    setNewElectrical({ name: '', price: '', carId: 0 })
+    loadElectricals()
+  }
+
+  const updateElectrical = async (id) => {
+    await fetch(`${ELECTRICAL_URL}/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, ...editElectrical })
+    })
+    setEditingElectricalId(null)
+    loadElectricals()
+  }
+
+  const deleteElectrical = async (id) => {
+    await fetch(`${ELECTRICAL_URL}/${id}`, { method: 'DELETE' })
+    loadElectricals()
+  }
+
+  const startEditElectrical = (electrical) => {
+    setEditingElectricalId(electrical.id)
+    setEditElectrical({ name: electrical.name, price: electrical.price, carId: electrical.carId })
   }
 
   return (
@@ -340,7 +378,7 @@ function App() {
         <h1>Car Management</h1>
         
         <div className="tabs">
-          {['cars', 'engines', 'bodies', 'decors'].map(tab => (
+          {['cars', 'engines', 'bodies', 'decors', 'electricals'].map(tab => (
             <button 
               key={tab}
               onClick={() => setView(tab)}
@@ -570,6 +608,72 @@ function App() {
                     <span className="price">${decor.price}</span>
                     <button className="btn-edit" onClick={() => startEditDecor(decor)}>Edit</button>
                     <button className="btn-delete" onClick={() => deleteDecor(decor.id)}>Delete</button>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {view === 'electricals' && (
+          <div>
+            <div className="form">
+              <input 
+                type="text" 
+                placeholder="Name" 
+                value={newElectrical.name}
+                onChange={e => setNewElectrical({...newElectrical, name: e.target.value})}
+              />
+              <input 
+                type="text" 
+                placeholder="Price" 
+                value={newElectrical.price}
+                onChange={e => setNewElectrical({...newElectrical, price: e.target.value})}
+              />
+              <select 
+                value={newElectrical.carId}
+                onChange={e => setNewElectrical({...newElectrical, carId: parseInt(e.target.value)})}
+              >
+                <option value={0}>Select Car</option>
+                {cars.map(car => (
+                  <option key={car.id} value={car.id}>{car.name}</option>
+                ))}
+              </select>
+              <button onClick={addElectrical}>Add</button>
+            </div>
+            {electricals.map(electrical => (
+              <div key={electrical.id} className="item">
+                {editingElectricalId === electrical.id ? (
+                  <>
+                    <input 
+                      type="text" 
+                      value={editElectrical.name}
+                      onChange={e => setEditElectrical({...editElectrical, name: e.target.value})}
+                    />
+                    <input 
+                      type="text" 
+                      value={editElectrical.price}
+                      onChange={e => setEditElectrical({...editElectrical, price: e.target.value})}
+                    />
+                    <select 
+                      value={editElectrical.carId}
+                      onChange={e => setEditElectrical({...editElectrical, carId: parseInt(e.target.value)})}
+                    >
+                      <option value={0}>Select Car</option>
+                      {cars.map(car => (
+                        <option key={car.id} value={car.id}>{car.name}</option>
+                      ))}
+                    </select>
+                    <button className="btn-save" onClick={() => updateElectrical(electrical.id)}>Save</button>
+                    <button className="btn-cancel" onClick={() => setEditingElectricalId(null)}>Cancel</button>
+                  </>
+                ) : (
+                  <>
+                    <span>{electrical.name}</span>
+                    <span className="price">${electrical.price}</span>
+                    <span className="meta">{getCarName(electrical.carId)}</span>
+                    <button className="btn-edit" onClick={() => startEditElectrical(electrical)}>Edit</button>
+                    <button className="btn-delete" onClick={() => deleteElectrical(electrical.id)}>Delete</button>
                   </>
                 )}
               </div>
